@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nexus · Immersive WebGL Experience</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --color-bg: #0a0a0a;
+            --color-primary: #b89fff;
+            --color-secondary: #8a5cff;
+            --color-accent: #ff9fcf;
+            --color-text: #ffffff;
+            --color-text-muted: #c4b5fd;
+            --gradient-primary: linear-gradient(135deg, #b89fff 0%, #8a5cff 100%);
+            --gradient-accent: linear-gradient(135deg, #ff9fcf 0%, #ff6b9d 100%);
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--color-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 3px; }
+        
+        section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 4rem 2rem;
+            z-index: 1;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+        
+        h1 {
+            font-size: clamp(4rem, 12vw, 8rem);
+            font-weight: 800;
+            line-height: 0.9;
+            text-transform: uppercase;
+        }
+        
+        h2 {
+            font-size: clamp(3rem, 8vw, 5rem);
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: var(--gradient-primary);
+            z-index: 1000;
+            transition: width 0.1s ease;
+        }
+        
+        /* ── Google Font for NEXUS ── */
+        @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap');
+
+        @keyframes glow-flow {
+            0%, 100% { background-position: 0% 50%; filter: drop-shadow(0 0 10px #cfc6d8); }
+            50%       { background-position: 100% 50%; filter: drop-shadow(0 0 20px #fdfdfd); }
+        }
+
+        .nexus-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 200;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            padding: 1.4rem 2.8rem;
+            background: rgba(10, 10, 10, 0.55);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(184, 159, 255, 0.12);
+        }
+
+        .nexus-nav-left {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .nexus-nav-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nexus-nav-right {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .nexus-nav-title {
+            font-family: "DM Serif Display", serif;
+            font-weight: 400;
+            font-size: clamp(1.6rem, 3vw, 2.6rem);
+            letter-spacing: 0.7rem;
+            background: linear-gradient(90deg, #eeeeee, #4d339b, #C4B5FD, #ebeaee, #594094);
+            background-size: 400% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: glow-flow 6s ease-in-out infinite;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .nexus-nav a {
+            text-decoration: none;
+            text-transform: uppercase;
+            color: #ffffff;
+            transition: all 0.3s ease;
+            font-size: 0.75rem;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            letter-spacing: 0.12rem;
+            font-weight: 600;
+            opacity: 0.7;
+            white-space: nowrap;
+        }
+        .nexus-nav a:hover {
+            opacity: 1;
+            color: var(--color-primary);
+            text-shadow: 0 0 10px rgba(184, 159, 255, 0.5);
+        }
+
+        /* Language switcher — fixed bottom-right */
+        .lang-switcher {
+            position: fixed !important;
+            bottom: 2rem !important;
+            right: 2rem !important;
+            top: auto !important;
+            z-index: 300;
+            display: flex;
+            gap: 0.4rem;
+            background: rgba(10,10,10,0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(184,159,255,0.2);
+            border-radius: 30px;
+            padding: 0.3rem 0.5rem;
+            mix-blend-mode: normal;
+        }
+
+        @media (max-width: 900px) {
+            .nexus-nav { padding: 1rem 1.2rem; gap: 0.8rem; }
+            .nexus-nav-left, .nexus-nav-right { gap: 1rem; }
+            .nexus-nav a { font-size: 0.65rem; }
+            .nexus-nav-title { font-size: clamp(1.2rem, 4vw, 1.8rem); letter-spacing: 0.4rem; }
+        }
+        @media (max-width: 600px) {
+            .nexus-nav {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                gap: 0.6rem;
+                padding: 0.8rem 1rem;
+            }
+            .nexus-nav-left, .nexus-nav-right { justify-content: center; flex-wrap: wrap; }
+            .nexus-nav-center { order: -1; }
+        }
+        
+        /* lang-switcher styles moved to .nexus-nav block above */
+        
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--color-text);
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            opacity: 0.5;
+        }
+        
+        .lang-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: var(--color-primary);
+            transition: width 0.3s ease;
+        }
+        
+        .lang-btn.active { opacity: 1; }
+        .lang-btn.active::after { width: 70%; }
+        
+        /* HERO - layout to accommodate diamond next to text */
+        .hero {
+            align-items: flex-end;
+            padding-bottom: 10vh;
+        }
+        
+        .hero-content {
+            max-width: 800px;
+        }
+
+        /* Diamond positioned next to text on desktop */
+        .hero-diamond-wrapper {
+            display: none; /* hidden by default, shown on desktop via JS canvas positioning */
+        }
+        
+        .hero-subtitle {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: var(--color-primary);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+        
+        .hero-title-line {
+            display: block;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hero-description {
+            font-size: clamp(1.1rem, 2vw, 1.4rem);
+            color: var(--color-text-muted);
+            max-width: 600px;
+        }
+        
+        .metric-badge {
+            display: inline-block;
+            background: rgba(184, 159, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(184, 159, 255, 0.3);
+            padding: 0.75rem 1.5rem;
+            border-radius: 100px;
+            margin-top: 2rem;
+            font-weight: 600;
+        }
+        
+        .metric-highlight {
+            color: var(--color-primary);
+            font-size: 1.5em;
+            font-weight: 800;
+            margin-right: 0.5rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+        
+        .stat-item { text-align: center; }
+        
+        .stat-number {
+            font-size: 5rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+        }
+        
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            perspective: 2000px;
+        }
+        
+        .service-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(184, 159, 255, 0.1);
+            border-radius: 30px;
+            padding: 2.5rem 2rem;
+            transition: all 0.5s ease;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(184, 159, 255, 0.5);
+            box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .service-icon { font-size: 3rem; margin-bottom: 1.5rem; }
+        .service-title { font-size: 1.8rem; margin-bottom: 1rem; }
+        .service-description { color: var(--color-text-muted); }
+        
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+        }
+        
+        .tech-item {
+            padding: 2rem;
+            border-left: 2px solid rgba(184, 159, 255, 0.3);
+            transition: border-color 0.3s ease;
+        }
+        
+        .tech-item:hover { border-left-color: var(--color-primary); }
+        
+        .tech-name {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            opacity: 0.5;
+            transition: opacity 0.3s ease;
+        }
+        
+        .tech-item:hover .tech-name { opacity: 1; }
+        
+        .cta { text-align: center; min-height: 70vh; }
+        
+        .cta-button {
+            display: inline-block;
+            padding: 1.5rem 4rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--color-text);
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            margin-top: 3rem;
+            text-decoration: none;
+        }
+        
+        .cta-button:hover { transform: scale(1.05); }
+        
+        .scroll-indicator {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            z-index: 20;
+        }
+        
+        .scroll-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--color-primary), transparent);
+            animation: scrollPulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes scrollPulse {
+            0% { transform: scaleY(1); opacity: 1; }
+            50% { transform: scaleY(1.5); opacity: 0.5; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--color-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 1s ease;
+        }
+        
+        .loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader-text {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: loaderPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes loaderPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+        }
+        
+        @media (max-width: 768px) {
+            .stats-grid, .services-grid, .tech-grid { grid-template-columns: 1fr; }
+            .stat-number { font-size: 3rem; }
+            .lang-switcher { top: 1rem; right: 1rem; }
+            .scroll-indicator { display: none; }
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="loader" id="loader">
+        <span class="loader-text">NEXUS</span>
+    </div>
+
+    <div class="progress-bar" id="progress-bar"></div>
+    <div id="canvas-container"></div>
+
+    <nav class="nexus-nav">
+        <div class="nexus-nav-left">
+            <a href="#" data-pl="Kto my?" data-en="About us">Kto my?</a>
+            <a href="#" data-pl="Blog" data-en="Blog">Blog</a>
+            <a href="#" data-pl="Pytania" data-en="FAQ">Pytania</a>
+        </div>
+        <div class="nexus-nav-center">
+            <span class="nexus-nav-title">NEXUS</span>
+        </div>
+        <div class="nexus-nav-right">
+            <a href="#" data-pl="Prace" data-en="Works">Prace</a>
+            <a href="#" data-pl="Usługi" data-en="Services">Usługi</a>
+            <a href="#" data-pl="Opinie" data-en="Reviews">Opinie</a>
+        </div>
+    </nav>
+
+    <div class="lang-switcher">
+        <button class="lang-btn active" data-lang="pl">PL</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-subtitle" data-pl="IMMERSIVE WEB AGENCY" data-en="IMMERSIVE WEB AGENCY">
+                    IMMERSIVE WEB AGENCY
+                </div>
+                <h1 class="hero-title">
+                    <span class="hero-title-line" data-pl="TWORZYMY" data-en="WE CREATE">TWORZYMY</span>
+                    <span class="hero-title-line" data-pl="DOŚWIADCZENIA" data-en="EXPERIENCES">DOŚWIADCZENIA</span>
+                </h1>
+                <div class="hero-description" data-pl="Łączymy WebGL, Three.js i fizykę interfejsu, aby tworzyć strony które zapamiętujesz" data-en="We combine WebGL, Three.js and physics-based UI to create unforgettable websites">
+                    Łączymy WebGL, Three.js i fizykę interfejsu, aby tworzyć strony które zapamiętujesz
+                </div>
+                <div class="metric-badge">
+                    <span class="metric-highlight" data-pl="+40%" data-en="+40%">+40%</span>
+                    <span data-pl="czasu na stronie" data-en="time on site">czasu na stronie</span>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>SCROLL</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="container">
+            <h2 data-pl="Nasze wyniki" data-en="Our results">Nasze wyniki</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number">40%</div>
+                    <div class="stat-label" data-pl="więcej czasu" data-en="more time">więcej czasu</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">85%</div>
+                    <div class="stat-label" data-pl="wyższa konwersja" data-en="higher conversion">wyższa konwersja</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">3.5x</div>
+                    <div class="stat-label" data-pl="więcej interakcji" data-en="more interactions">więcej interakcji</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="services">
+        <div class="container">
+            <h2 data-pl="Usługi premium" data-en="Premium services">Usługi premium</h2>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">◈</div>
+                    <h3 class="service-title" data-pl="WebGL Development" data-en="WebGL Development">WebGL Development</h3>
+                    <p class="service-description" data-pl="Zaawansowane animacje 3D z wykorzystaniem Three.js i shaderów" data-en="Advanced 3D animations using Three.js and shaders">
+                        Zaawansowane animacje 3D z wykorzystaniem Three.js i shaderów
+                    </p>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">◈</div>
+                    <h3 class="service-title" data-pl="UX Engineering" data-en="UX Engineering">UX Engineering</h3>
+                    <p class="service-description" data-pl="Fizyka interfejsu i mikrointerakcje z GSAP" data-en="Physics-based UI and micro-interactions with GSAP">
+                        Fizyka interfejsu i mikrointerakcje z GSAP
+                    </p>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">◈</div>
+                    <h3 class="service-title" data-pl="Performance" data-en="Performance">Performance</h3>
+                    <p class="service-description" data-pl="Optymalizacja do 60fps na wszystkich urządzeniach" data-en="Optimization to 60fps on all devices">
+                        Optymalizacja do 60fps na wszystkich urządzeniach
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technology Showcase -->
+    <section class="tech-showcase">
+        <div class="container">
+            <h2 data-pl="Technologie" data-en="Technology stack">Technologie</h2>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <div class="tech-name">Three.js</div>
+                    <div class="tech-desc" data-pl="WebGL z wysokopoziomowym API" data-en="WebGL with high-level API">WebGL z wysokopoziomowym API</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-name">GSAP</div>
+                    <div class="tech-desc" data-pl="Animacje z kontrolą czasu" data-en="Timeline-based animations">Timeline-based animations</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-name">WebGL</div>
+                    <div class="tech-desc" data-pl="Niskopoziomowe shadery" data-en="Low-level shader programming">Niskopoziomowe shadery</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-name">GLSL</div>
+                    <div class="tech-desc" data-pl="Własne efekty wizualne" data-en="Custom visual effects">Własne efekty wizualne</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="container">
+            <h2 data-pl="Rozpocznij projekt" data-en="Start your project">Rozpocznij projekt</h2>
+            <p class="hero-description" style="margin: 0 auto;" data-pl="Opowiedz nam o swoim pomyśle" data-en="Tell us about your idea">
+                Opowiedz nam o swoim pomyśle
+            </p>
+            <button class="cta-button" data-pl="Skontaktuj się" data-en="Contact us">Skontaktuj się</button>
+        </div>
+    </section>
+
+    <footer style="padding: 2rem; text-align: center; position: relative; z-index: 1; color: var(--color-text-muted);">
+        <p data-pl="© 2026 Nexus. Wszelkie prawa zastrzeżone." data-en="© 2026 Nexus. All rights reserved.">
+            © 2026 Nexus. Wszelkie prawa zastrzeżone.
+        </p>
+    </footer>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // --- Init ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a0a);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 2, 25);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        container.appendChild(renderer.domElement);
+
+        // --- Lights ---
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const light1 = new THREE.PointLight(0xb89fff, 1.5, 30);
+        light1.position.set(5, 5, 5);
+        scene.add(light1);
+        const light2 = new THREE.PointLight(0xff9fcf, 1.2, 30);
+        light2.position.set(-5, -3, 5);
+        scene.add(light2);
+        const light3 = new THREE.PointLight(0x8a5cff, 1, 30);
+        light3.position.set(3, -4, 8);
+        scene.add(light3);
+
+        // =============================================
+        // WHITE STARS BACKGROUND
+        // =============================================
+        const starCount = 2500;
+        const starGeo = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3]   = (Math.random() - 0.5) * 100;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 100;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({
+            color: 0xffffff, size: 0.07, transparent: true,
+            opacity: 0.7, blending: THREE.AdditiveBlending,
+            depthWrite: false, sizeAttenuation: true
+        });
+        const stars = new THREE.Points(starGeo, starMaterial);
+        scene.add(stars);
+
+        // =============================================
+        // PARTICLE SYSTEM - 10,000 particles
+        // =============================================
+        const particleCount = 10000;
+        const particles = new THREE.BufferGeometry();
+        const currentPos = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        
+        const color1 = new THREE.Color(0xffffff);
+        const color2 = new THREE.Color(0xb89fff);
+        const color3 = new THREE.Color(0x8a5cff);
+
+        // Soft round particle texture
+        const ptCanvas = document.createElement('canvas');
+        ptCanvas.width = 32; ptCanvas.height = 32;
+        const ptCtx = ptCanvas.getContext('2d');
+        const ptGrad = ptCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        ptGrad.addColorStop(0, 'rgba(255,255,255,1)');
+        ptGrad.addColorStop(0.3, 'rgba(255,255,255,0.8)');
+        ptGrad.addColorStop(0.7, 'rgba(200,180,255,0.3)');
+        ptGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ptCtx.fillStyle = ptGrad;
+        ptCtx.fillRect(0, 0, 32, 32);
+        const particleTexture = new THREE.CanvasTexture(ptCanvas);
+
+        // =============================================
+        // SHAPE POSITIONS
+        // =============================================
+
+        // 0. CHAOS — starting explosion spread
+        const chaosPositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const r = 15 + Math.random() * 15;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            chaosPositions[i*3]   = Math.sin(phi) * Math.cos(theta) * r;
+            chaosPositions[i*3+1] = Math.sin(phi) * Math.sin(theta) * r;
+            chaosPositions[i*3+2] = Math.cos(phi) * r;
+        }
+
+        // 1. BRILLIANT CUT DIAMOND
+        // Same brilliant shape as before, but girdle moved UP:
+        // crownH=1.0 (small cap), pavH=2.8 (same as before), girdleR=2.9
+        // Result: small crown on top, long elegant pavilion below
+        function buildBrilliantDiamond(count) {
+            const pos = new Float32Array(count * 3);
+            const liftY   = 1.4;
+            const crownH  = 1.4;
+            const pavH    = 3.9;
+            const girdleR = 3.7;
+            const tableR  = 1.9;
+
+            for (let i = 0; i < count; i++) {
+                const rand = Math.random();
+                let x, y, z;
+
+                if (rand < 0.04) {
+                    // TABLE — flat round top face (smaller)
+                    const a = Math.random() * Math.PI * 2;
+                    const r = Math.sqrt(Math.random()) * tableR;
+                    x = Math.cos(a) * r;
+                    y = crownH + liftY;
+                    z = Math.sin(a) * r;
+
+                } else if (rand < 0.36) {
+                    // CROWN — particles sit ON the conical surface (straight sides)
+                    // Surface of a cone: r = tableR + t*(girdleR-tableR), y = crownH*(1-t)
+                    // t is uniform → straight line profile
+                    const angle = Math.random() * Math.PI * 2;
+                    const t = Math.random(); // uniform → straight cone side
+                    y = crownH * (1 - t) + liftY;
+                    const r = tableR + t * (girdleR - tableR);
+                    // Thin shell: tiny radial noise only
+                    const noise = (Math.random() - 0.5) * 0.08;
+                    x = Math.cos(angle) * (r + noise);
+                    z = Math.sin(angle) * (r + noise);
+
+                } else if (rand < 0.46) {
+                    // GIRDLE — tight ring
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = girdleR + (Math.random() - 0.5) * 0.07;
+                    x = Math.cos(angle) * r;
+                    y = (Math.random() - 0.5) * 0.10 + liftY;
+                    z = Math.sin(angle) * r;
+
+                } else {
+                    // PAVILION — particles ON the conical surface (straight sides)
+                    // Perfect cone: r = girdleR * (1 - t), y = -pavH * t
+                    const angle = Math.random() * Math.PI * 2;
+                    const t = Math.random(); // uniform → straight cone side
+                    y = -t * pavH + liftY;
+                    const r = girdleR * (1 - t); // perfectly linear = straight side
+                    const noise = (Math.random() - 0.5) * 0.08;
+                    x = Math.cos(angle) * (r + noise);
+                    z = Math.sin(angle) * (r + noise);
+                }
+
+                pos[i*3]   = x;
+                pos[i*3+1] = y;
+                pos[i*3+2] = z;
+            }
+            return pos;
+        }
+
+        // 2. RING (torus)
+        const ringPositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const mainRadius = 4.2, tubeRadius = 1.3;
+            const u = Math.random() * Math.PI * 2;
+            const v = Math.random() * Math.PI * 2;
+            ringPositions[i*3]   = (mainRadius + tubeRadius * Math.cos(v)) * Math.cos(u);
+            ringPositions[i*3+1] = (mainRadius + tubeRadius * Math.cos(v)) * Math.sin(u);
+            ringPositions[i*3+2] = tubeRadius * Math.sin(v);
+        }
+
+        // 3. WAVE
+        const wavePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const x = (Math.random() - 0.5) * 14;
+            const z = (Math.random() - 0.5) * 10;
+            wavePositions[i*3]   = x;
+            wavePositions[i*3+1] = Math.sin(x * 0.8) * 2.5 + Math.cos(z * 0.8) * 2.5;
+            wavePositions[i*3+2] = z;
+        }
+
+        // 4. SPHERE
+        const spherePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const radius = 4.2;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            spherePositions[i*3]   = Math.sin(phi) * Math.cos(theta) * radius;
+            spherePositions[i*3+1] = Math.sin(phi) * Math.sin(theta) * radius;
+            spherePositions[i*3+2] = Math.cos(phi) * radius;
+        }
+
+        const diamondPositions = buildBrilliantDiamond(particleCount);
+
+        // forms[0]=chaos, [1]=diamond, [2]=ring, [3]=wave, [4]=sphere
+        const forms = [
+            chaosPositions,
+            diamondPositions,
+            ringPositions,
+            wavePositions,
+            spherePositions
+        ];
+
+        // Colors
+        for (let i = 0; i < particleCount; i++) {
+            const rand = Math.random();
+            const col = rand < 0.5 ? color1 : rand < 0.75 ? color2 : color3;
+            colors[i*3] = col.r; colors[i*3+1] = col.g; colors[i*3+2] = col.b;
+        }
+
+        // Start at chaos
+        for (let i = 0; i < particleCount * 3; i++) currentPos[i] = chaosPositions[i];
+
+        particles.setAttribute('position', new THREE.BufferAttribute(currentPos, 3));
+        particles.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const particleMaterial = new THREE.PointsMaterial({
+            size: 0.15, map: particleTexture, vertexColors: true,
+            transparent: true, blending: THREE.AdditiveBlending,
+            depthWrite: false, sizeAttenuation: true
+        });
+
+        const particleSystem = new THREE.Points(particles, particleMaterial);
+        scene.add(particleSystem);
+
+        // =============================================
+        // MORPH SYSTEM — faster speed
+        // =============================================
+        let currentForm = 0;
+        let targetForm = 1;
+        let morphProgress = 0;
+        // morphSpeed per frame: 0.018 = ~55 frames to complete (~0.9s at 60fps)
+        const MORPH_SPEED_NORMAL  = 0.022;  // scroll transitions — fast
+        const MORPH_SPEED_INTRO   = 0.008;  // intro assembly — slower/dramatic
+        let morphSpeed = MORPH_SPEED_INTRO;
+        let isMorphing = false;
+
+        // Snapshot buffer so we can interrupt mid-morph cleanly
+        const fromSnapshot = new Float32Array(particleCount * 3);
+
+        function easeInOut(t) {
+            return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+        }
+
+        function morphStep() {
+            if (!isMorphing) return;
+            const posAttr = particles.attributes.position;
+            const current = posAttr.array;
+            const to = forms[targetForm];
+
+            morphProgress = Math.min(1, morphProgress + morphSpeed);
+            const t = easeInOut(morphProgress);
+
+            for (let i = 0; i < particleCount; i++) {
+                const i3 = i * 3;
+                current[i3]   = fromSnapshot[i3]   * (1 - t) + to[i3]   * t;
+                current[i3+1] = fromSnapshot[i3+1] * (1 - t) + to[i3+1] * t;
+                current[i3+2] = fromSnapshot[i3+2] * (1 - t) + to[i3+2] * t;
+            }
+            posAttr.needsUpdate = true;
+
+            if (morphProgress >= 1) {
+                currentForm = targetForm;
+                isMorphing = false;
+            }
+        }
+
+        function startMorph(target, speed) {
+            if (target === targetForm && isMorphing) return; // already going there
+            if (target === currentForm && !isMorphing) return; // already there
+
+            // Snapshot current positions as the new "from"
+            const current = particles.attributes.position.array;
+            fromSnapshot.set(current);
+
+            targetForm = target;
+            morphProgress = 0;
+            morphSpeed = speed !== undefined ? speed : MORPH_SPEED_NORMAL;
+            isMorphing = true;
+        }
+
+        // =============================================
+        // SECTION → FORM MAPPING
+        // hero(0)=diamond(1), stats(1)=ring(2), services(2)=wave(3),
+        // tech(3)=sphere(4), cta(4)=sphere(4)
+        // =============================================
+        const sectionForms = [1, 2, 3, 4, 4];
+        const sectionEls = Array.from(document.querySelectorAll('section'));
+
+        function getActiveSectionIndex() {
+            const mid = window.innerHeight * 0.45; // slightly above center
+            let best = 0;
+            let bestDist = Infinity;
+            sectionEls.forEach((el, i) => {
+                const rect = el.getBoundingClientRect();
+                const sectionMid = rect.top + rect.height / 2;
+                const dist = Math.abs(sectionMid - mid);
+                if (dist < bestDist) { bestDist = dist; best = i; }
+            });
+            return best;
+        }
+
+        let lastSectionIdx = -1;
+
+        function onScroll() {
+            const scrollY = window.scrollY;
+            const maxScroll = document.body.scrollHeight - window.innerHeight;
+            const progress = scrollY / maxScroll;
+
+            document.getElementById('progress-bar').style.width = (progress * 100) + '%';
+
+            const sIdx = getActiveSectionIndex();
+            if (sIdx !== lastSectionIdx) {
+                lastSectionIdx = sIdx;
+                const newTarget = sectionForms[Math.min(sIdx, sectionForms.length - 1)];
+                startMorph(newTarget, MORPH_SPEED_NORMAL);
+            }
+
+            // Camera drift
+            camera.position.z = 25 - progress * 7;
+            camera.position.y = 2 + progress * 3;
+            camera.lookAt(0, 0, 0);
+
+            // Keep diamond target position stable during scroll (no jitter)
+            diamondTargetX = _diamondBaseX;
+            diamondTargetY = _diamondBaseY;
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        // =============================================
+        // DIAMOND POSITION — right of hero text, desktop
+        // =============================================
+        let diamondTargetX = 0;
+        let diamondTargetY = 0;
+
+        function updateDiamondPosition() {
+            const heroTitle = document.querySelector('.hero-title');
+            if (!heroTitle || window.innerWidth < 900) {
+                diamondTargetX = 0;
+                diamondTargetY = 0;
+                return;
+            }
+            // Use offsetTop/offsetHeight so scroll position doesn't affect result
+            // This gives a stable position regardless of current scroll
+            const scrollY = window.scrollY;
+            const heroEl = heroTitle.closest('section') || heroTitle;
+            const heroSectionTop = heroEl.offsetTop || 0;
+
+            const rect = heroTitle.getBoundingClientRect();
+            // Correct rect for current scroll to get "as if at top" position
+            const rightPx = rect.right;
+            const centerYPx = (rect.top + rect.height / 2) + scrollY * 0; // stays at scroll=0 equiv
+
+            const vFOV = 45 * Math.PI / 180;
+            const worldH = 2 * Math.tan(vFOV / 2) * 25;
+            const worldW = worldH * (window.innerWidth / window.innerHeight);
+            const ndcX = (rightPx / window.innerWidth) * 2 - 1;
+            const ndcY = -((rect.top + rect.height / 2) / window.innerHeight) * 2 + 1;
+            diamondTargetX = ndcX * (worldW / 2) + 6.5;
+            // Fix Y: account for camera drift during scroll
+            // At scroll=0, camera.y=2. We store the base Y and keep it fixed.
+            diamondTargetY = ndcY * (worldH / 2);
+            // Cache this as the canonical value — don't change it during scroll
+            _diamondBaseX = diamondTargetX;
+            _diamondBaseY = diamondTargetY;
+        }
+        let _diamondBaseX = 0, _diamondBaseY = 0;
+
+        updateDiamondPosition();
+        window.addEventListener('resize', updateDiamondPosition);
+
+        // =============================================
+        // LOAD — intro assembly chaos → diamond
+        // =============================================
+        window.addEventListener('load', () => {
+            // Recalculate diamond position after full layout render
+            setTimeout(() => { updateDiamondPosition(); }, 50);
+            setTimeout(() => { updateDiamondPosition(); }, 300);
+
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 1000);
+
+            setTimeout(() => {
+                // Recalculate one more time after fonts/layout settle
+                updateDiamondPosition();
+
+                // Snap particle system to diamond position immediately —
+                // prevents the visible jump from center → diamond position
+                if (window.innerWidth >= 900) {
+                    particleSystem.position.x = diamondTargetX;
+                    particleSystem.position.y = diamondTargetY;
+                }
+
+                // Snapshot chaos as "from" and start intro morph
+                fromSnapshot.set(currentPos);
+                targetForm = 1;
+                currentForm = 0;
+                morphProgress = 0;
+                morphSpeed = MORPH_SPEED_INTRO;
+                isMorphing = true;
+
+                // After intro done, switch to normal speed
+                setTimeout(() => { morphSpeed = MORPH_SPEED_NORMAL; }, 4000);
+            }, 1200);
+        });
+
+        // --- Post Processing ---
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85
+        );
+        bloomPass.threshold = 0.1;
+        bloomPass.strength = 0.8;
+        bloomPass.radius = 0.4;
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        // --- Mouse ---
+        const mouse = new THREE.Vector2(0, 0);
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // =============================================
+        // ANIMATION LOOP
+        // =============================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            if (isMorphing) morphStep();
+
+            // Reposition: diamond floats right of text, others center
+            // isDiamond: true only when diamond is the settled/target form
+            const isDiamond = (targetForm === 1) || (currentForm === 1 && !isMorphing);
+            const desktopDiamond = isDiamond && window.innerWidth >= 900;
+
+            const tgtX = desktopDiamond ? diamondTargetX : 0;
+            const tgtY = desktopDiamond ? diamondTargetY : 0;
+
+            const dstX = tgtX - particleSystem.position.x;
+            const dstY = tgtY - particleSystem.position.y;
+
+            // Snap only on very first appearance (large distance = just initialized)
+            const snapThresh = 10;
+            if (Math.abs(dstX) > snapThresh || Math.abs(dstY) > snapThresh) {
+                particleSystem.position.x = tgtX;
+                particleSystem.position.y = tgtY;
+            } else {
+                // Smooth lerp — same speed for going to diamond AND returning to center
+                const lerpSpeed = 0.028;
+                particleSystem.position.x += dstX * lerpSpeed;
+                particleSystem.position.y += dstY * lerpSpeed;
+            }
+
+            // Mouse rotation
+            particleSystem.rotation.y += (mouse.x * 0.1 - particleSystem.rotation.y) * 0.01;
+            particleSystem.rotation.x += (mouse.y * 0.05 - particleSystem.rotation.x) * 0.01;
+            particleSystem.rotation.y += 0.0003;
+
+            stars.rotation.y += 0.0001;
+            stars.rotation.x = Math.sin(elapsed * 0.05) * 0.01;
+
+            composer.render();
+        }
+
+        animate();
+
+        // --- Resize ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+            updateDiamondPosition();
+        });
+
+        // =============================================
+        // LANGUAGE SWITCHER
+        // =============================================
+        const langButtons = document.querySelectorAll('.lang-btn');
+        const translatableElements = document.querySelectorAll('[data-pl][data-en]');
+
+        function setLanguage(lang) {
+            langButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.lang === lang));
+            // All elements with data-pl / data-en including nav links
+            document.querySelectorAll('[data-pl][data-en]').forEach(el => {
+                if (!el.dataset[lang]) return;
+                if (el.classList.contains('hero-title')) {
+                    const lines = el.querySelectorAll('.hero-title-line');
+                    el.dataset[lang].split('|').forEach((t, i) => { if (lines[i]) lines[i].textContent = t; });
+                } else if (el.tagName === 'A' || el.tagName === 'SPAN' || el.tagName === 'BUTTON' || el.tagName === 'DIV' || el.tagName === 'P') {
+                    // Don't overwrite elements that have child elements (hero-title etc)
+                    if (el.children.length === 0) el.textContent = el.dataset[lang];
+                } else {
+                    if (el.children.length === 0) el.textContent = el.dataset[lang];
+                }
+            });
+        }
+
+        langButtons.forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
+        document.querySelector('.hero-title').dataset.pl = 'TWORZYMY|DOŚWIADCZENIA';
+        document.querySelector('.hero-title').dataset.en = 'WE CREATE|EXPERIENCES';
+    </script>
+</body>
+</html>
